@@ -1,0 +1,134 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Help | Clinical Cancer Research Portal
+{% endblock %}
+
+{% block content %}
+
+<section class="information-card">
+
+    <h2>Help and User Guide</h2>
+
+    <p>
+        This guide explains how to search, browse and
+        interpret information in the research database.
+    </p>
+
+    <h3>1. Searching the Database</h3>
+
+    <ol>
+        <li>Navigate to the Home page.</li>
+        <li>Enter a search term in the search field.</li>
+        <li>Click the Go button.</li>
+        <li>Review the matching records.</li>
+    </ol>
+
+    <h3>2. Example Searches</h3>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Search Term</th>
+                    <th>Description</th>
+                    <th>Try Search</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr>
+                    <td>BRCA</td>
+                    <td>BRCA-associated protein records</td>
+                    <td>
+                        <a href="/results?search=BRCA&category=proteins">
+                            Search
+                        </a>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>TP53</td>
+                    <td>TP53 protein information</td>
+                    <td>
+                        <a href="/results?search=TP53&category=proteins">
+                            Search
+                        </a>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>Breast</td>
+                    <td>Breast-related cancer cases</td>
+                    <td>
+                        <a href="/results?search=Breast&category=cases">
+                            Search
+                        </a>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>EGFR</td>
+                    <td>EGFR protein information</td>
+                    <td>
+                        <a href="/results?search=EGFR&category=proteins">
+                            Search
+                        </a>
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <h3>3. Browsing the Database</h3>
+
+    <p>
+        Select Cancer Cases or Proteins from the
+        navigation bar to display all available records
+        in the selected dataset.
+    </p>
+
+    <h3>4. Understanding the Graphics</h3>
+
+    <p>
+        The bar chart displays the number of matching
+        GDC cancer cases grouped by disease type.
+    </p>
+
+    <p>
+        The pie chart displays the distribution of
+        matching UniProt protein records by gene name.
+    </p>
+
+    <p>
+        Hover over a chart to view additional statistics.
+        Charts are automatically updated according to
+        the search results.
+    </p>
+
+    <h3>5. External Database Links</h3>
+
+    <p>
+        Select View in GDC or View in UniProt to access
+        the corresponding original database entry.
+    </p>
+
+    <h3>6. No Matching Results</h3>
+
+    <p>
+        If no records are found, try a shorter search
+        term or select a different database category.
+    </p>
+
+    <a class="button" href="/">Return to Home</a>
+
+</section>
+
+{% endblock %}
