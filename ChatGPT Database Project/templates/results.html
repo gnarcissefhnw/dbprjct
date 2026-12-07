@@ -1,0 +1,329 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Search Results | Clinical Cancer Research Portal
+{% endblock %}
+
+{% block content %}
+
+<section>
+
+    <h2>Search Results</h2>
+
+    <form action="/results" method="GET">
+
+        <input type="text"
+               name="search"
+               value="{{ search }}"
+               placeholder="Search cancer types, genes or proteins..."
+               aria-label="Search the database">
+
+        <select name="category">
+
+            <option value="all"
+                {% if category == "all" %}selected{% endif %}>
+                All Databases
+            </option>
+
+            <option value="cases"
+                {% if category == "cases" %}selected{% endif %}>
+                GDC Cancer Cases
+            </option>
+
+            <option value="proteins"
+                {% if category == "proteins" %}selected{% endif %}>
+                UniProt Proteins
+            </option>
+
+        </select>
+
+        <button type="submit">Go</button>
+
+    </form>
+
+    {% if search %}
+        <p>Search term: <strong>{{ search }}</strong></p>
+    {% endif %}
+
+    <p>Total results: <strong>{{ total_results }}</strong></p>
+
+</section>
+
+
+{% if cases %}
+
+<section>
+
+    <h2>GDC Cancer Cases ({{ cases|length }})</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Case ID</th>
+                    <th>Project ID</th>
+                    <th>Primary Site</th>
+                    <th>Disease Type</th>
+                    <th>External Database</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for case in cases %}
+
+                <tr>
+                    <td>{{ case.gdc_case_id }}</td>
+                    <td>{{ case.project_id }}</td>
+                    <td>{{ case.primary_site }}</td>
+                    <td>{{ case.disease_type }}</td>
+
+                    <td>
+                        <a href="https://portal.gdc.cancer.gov/cases/{{ case.gdc_case_id }}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            View in GDC
+                        </a>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+{% if proteins %}
+
+<section>
+
+    <h2>UniProt Proteins ({{ proteins|length }})</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>UniProt ID</th>
+                    <th>Gene Name</th>
+                    <th>Protein Name</th>
+                    <th>Organism</th>
+                    <th>Protein Function</th>
+                    <th>External Database</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for protein in proteins %}
+
+                <tr>
+                    <td>{{ protein.uniprot_id }}</td>
+                    <td>{{ protein.gene_name }}</td>
+                    <td>{{ protein.protein_name }}</td>
+                    <td>{{ protein.organism }}</td>
+
+                    <td>
+                        <details>
+                            <summary>View function</summary>
+                            <p>{{ protein.protein_function or "Not available" }}</p>
+                        </details>
+                    </td>
+
+                    <td>
+                        <a href="https://www.uniprot.org/uniprotkb/{{ protein.uniprot_id }}/entry"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            View in UniProt
+                        </a>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+{% if total_results == 0 %}
+
+<section class="no-results">
+
+    <h3>No matching records found.</h3>
+
+    <p>Please try another search term.</p>
+
+    <a class="button" href="/">Return to Home</a>
+
+</section>
+
+{% endif %}
+
+<!-- Result statistics and charts -->
+
+{% if total_results > 0 %}
+
+<section>
+
+    <h2>Search Result Statistics</h2>
+
+    <div class="charts-grid">
+
+        {% if cases %}
+
+        <div class="chart-card">
+
+            <h3>Cancer Cases by Disease Type</h3>
+
+            <div class="chart-wrapper">
+                <canvas id="diseaseChart"></canvas>
+            </div>
+
+        </div>
+
+        {% endif %}
+
+
+        {% if proteins %}
+
+        <div class="chart-card">
+
+            <h3>Proteins by Gene Name</h3>
+
+            <div class="chart-wrapper">
+                <canvas id="proteinChart"></canvas>
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+<script>
+
+    // Statistics received from Flask
+    const diseaseData = {{ disease_statistics | tojson }};
+    const proteinData = {{ protein_statistics | tojson }};
+
+
+    // GDC cancer cases bar chart
+    const diseaseCanvas = document.getElementById("diseaseChart");
+
+    if (diseaseCanvas) {
+
+        new Chart(diseaseCanvas, {
+
+            type: "bar",
+
+            data: {
+                labels: Object.keys(diseaseData),
+
+                datasets: [{
+                    label: "Number of Cancer Cases",
+                    data: Object.values(diseaseData),
+                    backgroundColor: "#168582",
+                    borderRadius: 5
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                indexAxis: "y",
+
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        },
+                        title: {
+                            display: true,
+                            text: "Number of Cases"
+                        }
+                    }
+                },
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+
+        });
+
+    }
+
+
+    // UniProt proteins pie chart
+    const proteinCanvas = document.getElementById("proteinChart");
+
+    if (proteinCanvas) {
+
+        new Chart(proteinCanvas, {
+
+            type: "pie",
+
+            data: {
+                labels: Object.keys(proteinData),
+
+                datasets: [{
+                    data: Object.values(proteinData),
+
+                    backgroundColor: [
+                        "#168582",
+                        "#173e50",
+                        "#69b8b5",
+                        "#759dbb",
+                        "#d5a55c"
+                    ],
+
+                    borderColor: "#ffffff",
+                    borderWidth: 2
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+
+        });
+
+    }
+
+</script>
+
+{% endblock %}

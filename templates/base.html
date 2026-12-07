@@ -1,52 +1,26 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>
-        {% block title %}
-        Clinical Cancer Research Portal
-        {% endblock %}
-    </title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-          
-    <!-- Chart.js library -->
-    <script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Oncology Research Explorer{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
 </head>
-
 <body>
+  <nav class="navbar">
+    <a href="{{ url_for('index') }}" class="brand">Oncology &amp; Genomic Explorer</a>
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}">Home</a>
+      <a href="{{ url_for('results') }}">Browse All</a>
+      <!-- We'll wire up /about, /help, and /contact in Step 6 -->
+    </div>
+  </nav>
 
-    <header>
-        <h1>Clinical Cancer Research Portal</h1>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
 
-        <nav>
-            <a href="/">Home</a>
-            <a href="/results?category=cases">Cancer Cases</a>
-            <a href="/results?category=proteins">Proteins</a>
-            <a href="/about">About</a>
-            <a href="/help">Help</a>
-            <a href="/contact">Contact</a>
-            <a href="/api">API</a>
-        </nav>
-    </header>
-
-    <main>
-        {% block content %}
-        {% endblock %}
-    </main>
-
-    <footer>
-        <p>
-            Clinical Cancer Research Database |
-            Academic Project 2026
-        </p>
-    </footer>
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block scripts %}{% endblock %}
 </body>
-
 </html>
