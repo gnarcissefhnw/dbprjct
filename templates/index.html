@@ -1,56 +1,57 @@
 {% extends "base.html" %}
 
-{% block title %}Home | Oncology Research Explorer{% endblock %}
+{% block title %}Home | Clinical Cancer Research Portal{% endblock %}
 
 {% block content %}
-  <section class="hero">
-    <h1>Cancer Clinical &amp; Genomic Research Database</h1>
-    <p class="purpose">
-      Explore clinical trial protocols, patient visits, tumor characteristics,
-      NCI GDC cases, and cancer-associated proteins stored in our relational database.
+  <section class="card search-hero">
+    <h1>Clinical Cancer Research Portal</h1>
+    <p class="lead">
+      Explore clinical research records, NCI GDC cancer cases, and UniProt cancer-related proteins.
+    </p>
+
+    <form action="{{ url_for('results') }}" method="get" class="search-form">
+      <select name="category" aria-label="Search Category">
+        <option value="cases" selected>GDC Cancer Cases &amp; Protocols</option>
+        <option value="proteins">Cancer Proteins (UniProt)</option>
+      </select>
+
+      <input
+        type="text"
+        name="q"
+        placeholder="Search by gene (BRCA1, TP53), GDC Case ID, site, or protocol..."
+      />
+
+      <button type="submit">Search</button>
+    </form>
+
+    <p class="example">
+      Examples: <code>BRCA1</code>, <code>TP53</code>, <code>Breast</code>, or a GDC case UUID. Leave blank to browse all records.
     </p>
   </section>
 
-  <section class="stats-grid">
+  <section class="statistics-grid">
     <div class="stat-card">
-      <h2>{{ stats.patients }}</h2>
+      <h3>{{ stats.patients }}</h3>
       <p>Patients</p>
     </div>
     <div class="stat-card">
-      <h2>{{ stats.protocols }}</h2>
-      <p>Protocols</p>
+      <h3>{{ stats.gdc_cases }}</h3>
+      <p>GDC Cancer Cases</p>
     </div>
     <div class="stat-card">
-      <h2>{{ stats.gdc_cases }}</h2>
-      <p>GDC Cases</p>
+      <h3>{{ stats.cancer_proteins }}</h3>
+      <p>UniProt Proteins</p>
     </div>
     <div class="stat-card">
-      <h2>{{ stats.cancer_proteins }}</h2>
-      <p>Cancer Proteins</p>
+      <h3>{{ stats.protocols }}</h3>
+      <p>Treatment Protocols</p>
     </div>
     <div class="stat-card">
-      <h2>{{ stats.visits }}</h2>
-      <p>Study Visits</p>
+      <h3>{{ stats.visits }}</h3>
+      <p>Clinical Visits</p>
     </div>
-  </section>
-
-  <section class="search-section">
-    <form action="{{ url_for('results') }}" method="get" class="search-form">
-      <label for="category">Search In</label>
-      <select id="category" name="category">
-        <option value="cases">Patients, Protocols &amp; GDC Cases</option>
-        <option value="proteins">Cancer Proteins</option>
-      </select>
-
-      <label for="q">Keyword / ID</label>
-      <input
-        id="q"
-        name="q"
-        type="text"
-        placeholder="e.g., BRCA1, lung, protocol name, or MRN..."
-      />
-
-      <button type="submit">Go</button>
-    </form>
   </section>
 {% endblock %}
+
+
+

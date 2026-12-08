@@ -1,0 +1,20 @@
+<!-- templates/help.html -->
+{% extends "base.html" %}
+
+{% block title %}Help | Oncology Research Explorer{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h1>How to Search &amp; Use the API</h1>
+    <p class="lead">
+      Choose <strong>Patients, Protocols &amp; GDC Cases</strong> or
+      <strong>Cancer Proteins</strong> on the home page, enter a keyword or ID, and
+      click <strong>Go</strong>. Results include interactive charts, external database
+      links, and multi-page navigation.
+    </p>
+    <p class="lead" style="margin-top: 0.75rem;">
+      Direct JSON API example:
+      <code>/api/v1/results?category=proteins&amp;q=BRCA</code>
+    </p>
+  </section>
+{% endblock %}

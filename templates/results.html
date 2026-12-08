@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Results | Clinical Cancer Research Portal{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h1>Search Results</h1>
+    <p class="lead">
+      Category: <strong>{{ search_type }}</strong> |
+      Query: <strong>{{ query_text if query_text else "All Records" }}</strong> |
+      Total Matches: <strong>{{ total_results }}</strong> |
+      Page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong>
+    </p>
+
+    <form action="{{ url_for('results') }}" method="get" class="search-form">
+      <select name="category" aria-label="Search Category">
+        <option value="cases" {% if search_type == "cases" %}selected{% endif %}>GDC Cancer Cases &amp; Protocols</option>
+        <option value="proteins" {% if search_type == "proteins" %}selected{% endif %}>Cancer Proteins (UniProt)</option>
+      </select>
+      <input
+        type="text"
+        name="q"
+        value="{{ query_text }}"
+        placeholder="Refine search..."
+      />
+      <button type="submit">Search</button>
+      <a class="button" href="{{ url_for('results', category=search_type) }}">Reset</a>
+    </form>
+  </section>
+
+  {% if rows %}
+    <section class="chart-section">
+      <div class="chart-toolbar">
+        <h2>{{ chart_data.title }}</h2>
+        <button type="button" id="toggleChartTypeBtn" class="btn-secondary">
+          Switch Bar / Doughnut
+        </button>
+      </div>
+      <div class="chart-box">
+        <canvas id="resultsChart"></canvas>
+      </div>
+    </section>
+
+    <section class="table-section">
+      <table class="results-table">
+        <thead>
+          {% if search_type == "proteins" %}
+            <tr>
+              <th>UniProt ID</th>
+              <th>Gene</th>
+              <th>Protein Name</th>
+              <th>Organism</th>
+              <th>Data Source</th>
+              <th>External Link</th>
+            </tr>
+          {% else %}
+            <tr>
+              <th>GDC Case ID</th>
+              <th>Primary Site</th>
+              <th>Disease Type</th>
+              <th>Project / Protocol</th>
+              <th>Linked Patient</th>
+              <th>External Link</th>
+            </tr>
+          {% endif %}
+        </thead>
+        <tbody>
+          {% if search_type == "proteins" %}
+            {% for r in rows %}
+              <tr>
+                <td>{{ r.uniprot_id }}</td>
+                <td>{{ r.gene_name or "—" }}</td>
+                <td>{{ r.protein_name or "—" }}</td>
+                <td>{{ r.organism or "—" }}</td>
+                <td>{{ r.data_source or "—" }}</td>
+                <td>
+                  {% if r.uniprot_id %}
+                    <a
+                      href="https://www.uniprot.org/uniprotkb/{{ r.uniprot_id }}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      UniProt ({{ r.uniprot_id }})
+                    </a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            {% for r in rows %}
+              <tr>
+                <td>{{ r.gdc_case_id or "—" }}</td>
+                <td>{{ r.primary_site or "—" }}</td>
+                <td>{{ r.disease_type or "—" }}</td>
+                <td>
+                  {% if r.study_protocol_name or r.study_protocol_number or r.ibis_protocol_number %}
+                    <strong>{{ r.study_protocol_name or "Protocol" }}</strong>
+                    {% if r.study_protocol_number %}<br><small>Study: {{ r.study_protocol_number }}</small>{% endif %}
+                    {% if r.ibis_protocol_number %}<br><small>IBIS: {{ r.ibis_protocol_number }}</small>{% endif %}
+                  {% elif r.project_id %}
+                    {{ r.project_id }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.first_name or r.last_name %}
+                    {{ r.first_name or "" }} {{ r.last_name or "" }}
+                    {% if r.mrn %}<br><small>MRN: {{ r.mrn }}</small>{% endif %}
+                  {% elif r.mrn %}
+                    MRN: {{ r.mrn }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.gdc_case_id %}
+                    <a
+                      href="https://portal.gdc.cancer.gov/cases/{{ r.gdc_case_id }}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open in GDC
+                    </a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <div class="pagination">
+      {% if page > 1 %}
+        <a
+          class="btn btn-secondary"
+          href="{{ url_for('results', category=search_type, q=query_text, page=page - 1) }}"
+        >
+          ← Previous
+        </a>
+      {% else %}
+        <span></span>
+      {% endif %}
+
+      <span>Page {{ page }} of {{ total_pages }}</span>
+
+      {% if page < total_pages %}
+        <a
+          class="btn btn-secondary"
+          href="{{ url_for('results', category=search_type, q=query_text, page=page + 1) }}"
+        >
+          Next →
+        </a>
+      {% else %}
+        <span></span>
+      {% endif %}
+    </div>
+  {% else %}
+    <section class="card">
+      <p class="lead">No records matched your filter. Try a different search term or leave it blank to browse all entries.</p>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if rows %}
+    <script>
+      window.RESULTS_CHART_DATA = {{ chart_data | tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  {% endif %}
+{% endblock %}
+

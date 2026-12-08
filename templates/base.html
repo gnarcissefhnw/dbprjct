@@ -1,3 +1,4 @@
+<!-- templates/base.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,11 +9,13 @@
 </head>
 <body>
   <nav class="navbar">
-    <a href="{{ url_for('index') }}" class="brand">Oncology &amp; Genomic Explorer</a>
+    <a href="{{ url_for('index') }}" class="brand">Oncology Research Explorer</a>
     <div class="nav-links">
       <a href="{{ url_for('index') }}">Home</a>
-      <a href="{{ url_for('results') }}">Browse All</a>
-      <!-- We'll wire up /about, /help, and /contact in Step 6 -->
+      <a href="{{ url_for('results') }}">Results</a>
+      <a href="{{ url_for('about') }}">About</a>
+      <a href="{{ url_for('help_page') }}">Help</a>
+      <a href="{{ url_for('contact') }}">Contact</a>
     </div>
   </nav>
 
@@ -24,3 +27,4 @@
   {% block scripts %}{% endblock %}
 </body>
 </html>
+
