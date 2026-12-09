@@ -1,15 +1,94 @@
-<!-- templates/about.html -->
+
 {% extends "base.html" %}
 
 {% block title %}About | Oncology Research Explorer{% endblock %}
 
 {% block content %}
-  <section class="card">
-    <h1>About This Database</h1>
-    <p class="lead">
-      This Flask application provides a web interface over the MySQL cancer research
-      database, connecting patients, clinical protocols, tumor characteristics, study
-      visits, GDC cases, and cancer proteins.
+<section class="information-card">
+
+    <h2>About the Project</h2>
+
+    <p>
+        The Clinical Cancer Research Portal is an academic
+        database project designed to support the exploration
+        of clinical and molecular cancer research information.
     </p>
-  </section>
+
+    <p>
+        This project builds upon the Week 8 Clinical Research
+        Database ETL assignment by providing a web-based
+        interface for accessing the MySQL database.
+    </p>
+
+    <h2>Data Sources</h2>
+
+    <h3>Clinical Research Database</h3>
+
+    <p>
+        The original database contains fictional patient
+        records, clinical visits, diagnoses, medications,
+        allergies and treatment protocols.
+    </p>
+
+    <h3>Genomic Data Commons (GDC)</h3>
+
+    <p>
+        GDC is maintained by the National Cancer Institute
+        and provides cancer research information.
+        This project imports cancer case identifiers,
+        disease types, primary sites and project identifiers.
+    </p>
+
+    <a class="button"
+       href="https://portal.gdc.cancer.gov/"
+       target="_blank"
+       rel="noopener noreferrer">
+        Visit GDC
+    </a>
+
+    <h3>UniProt</h3>
+
+    <p>
+        UniProt provides information about protein sequences
+        and functions. This project includes information
+        about cancer-associated proteins and genes,
+        including BRCA1, BRCA2, TP53, EGFR and KRAS.
+    </p>
+
+    <a class="button"
+       href="https://www.uniprot.org/"
+       target="_blank"
+       rel="noopener noreferrer">
+        Visit UniProt
+    </a>
+
+    <h2>Technologies Used</h2>
+
+    <ul>
+        <li>MySQL - Relational database management</li>
+        <li>Python - ETL and backend development</li>
+        <li>Flask - Web application framework</li>
+        <li>Jinja2 - Dynamic HTML templates</li>
+        <li>HTML and CSS - Website design</li>
+        <li>Chart.js - Interactive data visualization</li>
+        <li>DBeaver - Database management</li>
+        <li>Visual Studio Code - Development environment</li>
+    </ul>
+
+    <h2>Data Limitations</h2>
+
+    <p>
+        The clinical patient records are fictional.
+        GDC cancer cases and UniProt protein records
+        are retrieved from public research databases.
+        No direct patient-level associations have been
+        established between these external datasets.
+    </p>
+
+    <p>
+        This portal is intended for educational and research
+        demonstration purposes, not clinical decision-making.
+    </p>
+
+</section>
 {% endblock %}

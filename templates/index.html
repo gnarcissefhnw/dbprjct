@@ -1,57 +1,123 @@
 {% extends "base.html" %}
 
-{% block title %}Home | Clinical Cancer Research Portal{% endblock %}
+{% block title %}Home | Oncology Research Explorer{% endblock %}
 
 {% block content %}
   <section class="card search-hero">
-    <h1>Clinical Cancer Research Portal</h1>
-    <p class="lead">
-      Explore clinical research records, NCI GDC cancer cases, and UniProt cancer-related proteins.
+    <h1>Cancer Research &amp; Clinical Database</h1>
+    <h2>Explore Cancer Research Data</h2>
+
+    <p>
+        This database combines fictional clinical patient
+        information with publicly available cancer research
+        data from the National Cancer Institute's Genomic
+        Data Commons (GDC) and UniProt.
     </p>
 
-    <form action="{{ url_for('results') }}" method="get" class="search-form">
-      <select name="category" aria-label="Search Category">
-        <option value="cases" selected>GDC Cancer Cases &amp; Protocols</option>
-        <option value="proteins">Cancer Proteins (UniProt)</option>
-      </select>
-
-      <input
-        type="text"
-        name="q"
-        placeholder="Search by gene (BRCA1, TP53), GDC Case ID, site, or protocol..."
-      />
-
-      <button type="submit">Search</button>
-    </form>
-
-    <p class="example">
-      Examples: <code>BRCA1</code>, <code>TP53</code>, <code>Breast</code>, or a GDC case UUID. Leave blank to browse all records.
+    <p>
+        The purpose of this database is to support the
+        exploration of clinical and molecular cancer
+        research information.
     </p>
+
   </section>
 
-  <section class="statistics-grid">
+  <section class="stats-grid">
     <div class="stat-card">
-      <h3>{{ stats.patients }}</h3>
+      <h2>{{ stats.patients }}</h2>
       <p>Patients</p>
     </div>
     <div class="stat-card">
-      <h3>{{ stats.gdc_cases }}</h3>
-      <p>GDC Cancer Cases</p>
+      <h2>{{ stats.protocols }}</h2>
+      <p>Protocols</p>
     </div>
     <div class="stat-card">
-      <h3>{{ stats.cancer_proteins }}</h3>
-      <p>UniProt Proteins</p>
+      <h2>{{ stats.gdc_cases }}</h2>
+      <p>GDC Cases</p>
     </div>
     <div class="stat-card">
-      <h3>{{ stats.protocols }}</h3>
-      <p>Treatment Protocols</p>
+      <h2>{{ stats.cancer_proteins }}</h2>
+      <p>Cancer Proteins</p>
     </div>
     <div class="stat-card">
-      <h3>{{ stats.visits }}</h3>
-      <p>Clinical Visits</p>
+      <h2>{{ stats.visits }}</h2>
+      <p>Study Visits</p>
     </div>
   </section>
-{% endblock %}
 
+
+  <section class="search-section">
+
+    <h2>Search the Database</h2>
+
+    <form action="{{  url_for ('results')  }}" method="GET" class="search-form">
+        <select name="category" aria-label="Search Category">
+        <option value="cases" selected>GDC Cancer Cases &amp; Protocols</option>
+        <option value="proteins">Cancer Proteins (UniProt)</option>
+        <option value="patients" {% if search_type == "patients" %}selected{% endif %}>De-Identified Patients &amp; Visits</option>
+      </select>
+
+        <input type="text"
+               name="q"
+               placeholder="Enter a cancer type, gene or protein..."
+               aria-label="Search the database"
+               />
+
+        <button type="submit">Go</button>
+
+    </form>
+
+    <p class="example">
+        Example GDC Cancer Cases and Protocols: Breast, TP53, BRCA1, EGFR
+    </p>
+    <p class="example">
+        Example GDC Cancer Proteins: TP53, P00533
+    </p>
+</section>
+
+
+<section>
+
+    <h2>Browse Research Data</h2>
+
+    <div class="browse-grid">
+
+        <div class="browse-card">
+
+            <h3>GDC Cancer Cases</h3>
+
+            <p>
+                Explore cancer cases, disease types,
+                primary tumor sites and research projects.
+            </p>
+
+            <a class="button"
+               href="/results?category=cases">
+                Browse Cancer Cases
+            </a>
+
+        </div>
+
+
+        <div class="browse-card">
+
+            <h3>UniProt Cancer Proteins</h3>
+
+            <p>
+                Explore cancer-associated genes,
+                protein names and molecular functions.
+            </p>
+
+            <a class="button"
+               href="/results?category=proteins">
+                Browse Proteins
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}
 
 

@@ -137,8 +137,8 @@ h1 {
 
 .search-form {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem;
+  flex-wrap: wrap; 
+  gap: 0.5rem;
   align-items: end;
 }
 

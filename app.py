@@ -66,6 +66,108 @@ def run_search(query_text, search_type):
         }
         return rows, chart_data
 
+    if search_type == "patients":
+        sql = """
+            SELECT
+                p.mrn,
+                p.sex,
+                TIMESTAMPDIFF(YEAR, p.date_of_birth, CURDATE()) AS age,
+                ins_summary.insurance_provider,
+                ins_summary.insurance_group_number,
+                tc.primary_site,
+                tc.tumor_type,
+                tc.tumor_stage,
+                pr_summary.protocols,
+                v_summary.visit_count,
+                v_summary.latest_visit_date,
+                v_summary.latest_visit_type,
+                v_summary.latest_lab_result
+            FROM patients p
+            LEFT JOIN tumor_characteristics tc ON p.mrn = tc.mrn
+            LEFT JOIN (
+                SELECT
+                    ins.mrn,
+                    SUBSTRING_INDEX(
+                        GROUP_CONCAT(COALESCE(ins.insurance_provider, 'Unknown') ORDER BY ins.insurance_id ASC SEPARATOR ' || '),
+                        ' || ',
+                        1
+                    ) AS insurance_provider,
+                    SUBSTRING_INDEX(
+                        GROUP_CONCAT(COALESCE(ins.insurance_group_number, '') ORDER BY ins.insurance_id ASC SEPARATOR ' || '),
+                        ' || ',
+                        1
+                    ) AS insurance_group_number
+                FROM insurance_details ins
+                GROUP BY ins.mrn
+            ) ins_summary ON p.mrn = ins_summary.mrn
+            LEFT JOIN (
+                SELECT
+                    pp.mrn,
+                    GROUP_CONCAT(
+                        DISTINCT COALESCE(pr.study_protocol_name, pr.study_protocol_number, pr.ibis_protocol_number)
+                        ORDER BY pr.protocol_id ASC SEPARATOR '; '
+                    ) AS protocols
+                FROM patient_protocols pp
+                JOIN protocols pr ON pp.protocol_id = pr.protocol_id
+                GROUP BY pp.mrn
+            ) pr_summary ON p.mrn = pr_summary.mrn
+            LEFT JOIN (
+                SELECT
+                    v.mrn,
+                    COUNT(*) AS visit_count,
+                    MAX(v.date_of_visit) AS latest_visit_date,
+                    SUBSTRING_INDEX(
+                        GROUP_CONCAT(COALESCE(v.type_of_visit, 'Visit') ORDER BY v.date_of_visit DESC, v.visit_id DESC SEPARATOR ' || '),
+                        ' || ',
+                        1
+                    ) AS latest_visit_type,
+                    SUBSTRING_INDEX(
+                        GROUP_CONCAT(COALESCE(v.test_result_value, 'N/A') ORDER BY v.date_of_visit DESC, v.visit_id DESC SEPARATOR ' || '),
+                        ' || ',
+                        1
+                    ) AS latest_lab_result
+                FROM visits v
+                GROUP BY v.mrn
+            ) v_summary ON p.mrn = v_summary.mrn
+            WHERE %s = ''
+               OR CAST(p.mrn AS CHAR) LIKE %s
+               OR LOWER(p.sex) LIKE LOWER(%s)
+               OR LOWER(ins_summary.insurance_provider) LIKE LOWER(%s)
+               OR LOWER(ins_summary.insurance_group_number) LIKE LOWER(%s)
+               OR LOWER(tc.primary_site) LIKE LOWER(%s)
+               OR LOWER(tc.tumor_type) LIKE LOWER(%s)
+               OR LOWER(pr_summary.protocols) LIKE LOWER(%s)
+               OR LOWER(v_summary.latest_visit_type) LIKE LOWER(%s)
+               OR LOWER(v_summary.latest_lab_result) LIKE LOWER(%s)
+            ORDER BY p.mrn ASC
+        """
+        params = (
+            query_text,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+            like_pattern,
+        )
+        rows = fetch_all(sql, params)
+
+        counts = {}
+        for row in rows:
+            label = row.get("insurance_provider") or row.get("sex") or "Unspecified"
+            counts[label] = counts.get(label, 0) + 1
+
+        chart_data = {
+            "title": "De-Identified Patients by Insurance Provider",
+            "labels": list(counts.keys()),
+            "values": list(counts.values()),
+        }
+        return rows, chart_data
+
+    # Default: category == "cases"
     sql = """
         SELECT
             g.gdc_case_id,
@@ -73,27 +175,63 @@ def run_search(query_text, search_type):
             g.primary_site,
             g.disease_type,
             g.mrn,
-            p.first_name,
-            p.last_name,
             p.sex,
+            TIMESTAMPDIFF(YEAR, p.date_of_birth, CURDATE()) AS age,
+            ins_summary.insurance_provider,
+            ins_summary.insurance_group_number,
             pr.study_protocol_number,
             pr.ibis_protocol_number,
             pr.study_protocol_name,
-            tc.tumor_stage,
-            tc.tumor_grade
+            v_summary.visit_count,
+            v_summary.latest_visit_date,
+            v_summary.latest_visit_type,
+            v_summary.latest_lab_result
         FROM gdc_cases g
         LEFT JOIN patients p ON g.mrn = p.mrn
         LEFT JOIN patient_protocols pp ON p.mrn = pp.mrn
         LEFT JOIN protocols pr ON pp.protocol_id = pr.protocol_id
-        LEFT JOIN tumor_characteristics tc ON g.mrn = tc.mrn
+        LEFT JOIN (
+            SELECT
+                ins.mrn,
+                SUBSTRING_INDEX(
+                    GROUP_CONCAT(COALESCE(ins.insurance_provider, 'Unknown') ORDER BY ins.insurance_id ASC SEPARATOR ' || '),
+                    ' || ',
+                    1
+                ) AS insurance_provider,
+                SUBSTRING_INDEX(
+                    GROUP_CONCAT(COALESCE(ins.insurance_group_number, '') ORDER BY ins.insurance_id ASC SEPARATOR ' || '),
+                    ' || ',
+                    1
+                ) AS insurance_group_number
+            FROM insurance_details ins
+            GROUP BY ins.mrn
+        ) ins_summary ON p.mrn = ins_summary.mrn
+        LEFT JOIN (
+            SELECT
+                v.mrn,
+                COUNT(*) AS visit_count,
+                MAX(v.date_of_visit) AS latest_visit_date,
+                SUBSTRING_INDEX(
+                    GROUP_CONCAT(COALESCE(v.type_of_visit, 'Visit') ORDER BY v.date_of_visit DESC, v.visit_id DESC SEPARATOR ' || '),
+                    ' || ',
+                    1
+                ) AS latest_visit_type,
+                SUBSTRING_INDEX(
+                    GROUP_CONCAT(COALESCE(v.test_result_value, 'N/A') ORDER BY v.date_of_visit DESC, v.visit_id DESC SEPARATOR ' || '),
+                    ' || ',
+                    1
+                ) AS latest_lab_result
+            FROM visits v
+            GROUP BY v.mrn
+        ) v_summary ON p.mrn = v_summary.mrn
         WHERE %s = ''
            OR LOWER(g.gdc_case_id) LIKE LOWER(%s)
            OR LOWER(g.project_id) LIKE LOWER(%s)
            OR LOWER(g.primary_site) LIKE LOWER(%s)
            OR LOWER(g.disease_type) LIKE LOWER(%s)
            OR CAST(g.mrn AS CHAR) LIKE %s
-           OR LOWER(p.first_name) LIKE LOWER(%s)
-           OR LOWER(p.last_name) LIKE LOWER(%s)
+           OR LOWER(p.sex) LIKE LOWER(%s)
+           OR LOWER(ins_summary.insurance_provider) LIKE LOWER(%s)
            OR LOWER(pr.study_protocol_number) LIKE LOWER(%s)
            OR LOWER(pr.ibis_protocol_number) LIKE LOWER(%s)
            OR LOWER(pr.study_protocol_name) LIKE LOWER(%s)
@@ -137,7 +275,7 @@ def index():
 def results():
     query_text = request.args.get("q", "").strip()
     search_type = request.args.get("category", "cases").strip().lower()
-    if search_type not in {"cases", "proteins"}:
+    if search_type not in {"cases", "patients", "proteins"}:
         search_type = "cases"
 
     page = max(1, request.args.get("page", 1, type=int))
@@ -163,6 +301,68 @@ def results():
     )
 
 
+@app.route("/export/csv")
+def export_csv():
+    query_text = request.args.get("q", "").strip()
+    search_type = request.args.get("category", "cases").strip().lower()
+    if search_type not in {"cases", "patients", "proteins"}:
+        search_type = "cases"
+
+    rows, _ = run_search(query_text, search_type)
+
+    output = io.StringIO()
+    if search_type == "proteins":
+        fieldnames = [
+            "uniprot_id",
+            "gene_name",
+            "protein_name",
+            "organism",
+            "protein_function",
+            "data_source",
+        ]
+    elif search_type == "patients":
+        fieldnames = [
+            "mrn",
+            "sex",
+            "age",
+            "insurance_provider",
+            "insurance_group_number",
+            "primary_site",
+            "tumor_type",
+            "tumor_stage",
+            "protocols",
+            "visit_count",
+            "latest_visit_date",
+            "latest_visit_type",
+            "latest_lab_result",
+        ]
+    else:
+        fieldnames = [
+            "gdc_case_id",
+            "primary_site",
+            "disease_type",
+            "project_id",
+            "mrn",
+            "sex",
+            "age",
+            "insurance_provider",
+            "study_protocol_number",
+            "ibis_protocol_number",
+            "study_protocol_name",
+        ]
+
+    writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows(rows)
+
+    filename = f"{search_type}_results.csv"
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
 @app.route("/about")
 def about():
     return render_template("about.html")
@@ -182,8 +382,8 @@ def contact():
 def api_results():
     query_text = request.args.get("q", "").strip()
     search_type = request.args.get("category", "cases").strip().lower()
-    if search_type not in {"cases", "proteins"}:
-        return jsonify({"error": "Invalid category. Use 'cases' or 'proteins'."}), 400
+    if search_type not in {"cases", "patients", "proteins"}:
+        return jsonify({"error": "Invalid category. Use 'cases', 'patients', or 'proteins'."}), 400
 
     rows, chart_data = run_search(query_text, search_type)
     return (
@@ -200,45 +400,5 @@ def api_results():
     )
 
 
-@app.route("/export/csv")
-def export_csv():
-    query_text = request.args.get("q", "").strip()
-    search_type = request.args.get("category", "cases").strip().lower()
-    if search_type not in {"cases", "proteins"}:
-        search_type = "cases"
-
-    rows, _ = run_search(query_text, search_type)
-
-    output = io.StringIO()
-    if search_type == "proteins":
-        fieldnames = ["uniprot_id", "gene_name", "protein_name", "organism", "data_source"]
-    else:
-        fieldnames = [
-            "gdc_case_id",
-            "primary_site",
-            "disease_type",
-            "project_id",
-            "mrn",
-            "first_name",
-            "last_name",
-            "study_protocol_number",
-            "ibis_protocol_number",
-            "study_protocol_name",
-        ]
-
-    writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
-    writer.writeheader()
-    writer.writerows(rows)
-
-    filename = f"{search_type}_results.csv"
-    return Response(
-        output.getvalue(),
-        mimetype="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
-    )
-
-
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
-
-
