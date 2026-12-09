@@ -1,5 +1,7 @@
+import csv
+import io
 import math
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 from config import Config
 from db import fetch_all, fetch_one
 
@@ -195,6 +197,44 @@ def api_results():
             }
         ),
         200,
+    )
+
+
+@app.route("/export/csv")
+def export_csv():
+    query_text = request.args.get("q", "").strip()
+    search_type = request.args.get("category", "cases").strip().lower()
+    if search_type not in {"cases", "proteins"}:
+        search_type = "cases"
+
+    rows, _ = run_search(query_text, search_type)
+
+    output = io.StringIO()
+    if search_type == "proteins":
+        fieldnames = ["uniprot_id", "gene_name", "protein_name", "organism", "data_source"]
+    else:
+        fieldnames = [
+            "gdc_case_id",
+            "primary_site",
+            "disease_type",
+            "project_id",
+            "mrn",
+            "first_name",
+            "last_name",
+            "study_protocol_number",
+            "ibis_protocol_number",
+            "study_protocol_name",
+        ]
+
+    writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows(rows)
+
+    filename = f"{search_type}_results.csv"
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
 
